@@ -6,13 +6,15 @@ import { spawn } from "node:child_process";
 import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { addLog, addMetadataExample, createJobs, createJobsFromMatches, existingTrackKeys, getJob, getState, listJobs, listLogs, listMetadataExamples, openDatabase, removeJob, setState, trackKey, updateJob } from "./lib/db.js";
-import { AUDIO_REPAIR_PRESETS, JobRunner, reconvertExistingJob, writePlaylists } from "./lib/converter.js";
+import { AUDIO_REPAIR_PRESETS, JobRunner, SUPPORTED_OUTPUT_OPTIONS, reconvertExistingJob, writePlaylists } from "./lib/converter.js";
 import { analyzeAudio } from "./lib/audioAnalysis.js";
 import { parseLibraryXml } from "./lib/libraryXml.js";
 import { searchTracks } from "./lib/youtubeSearch.js";
 import { isYoutubeUrl } from "./lib/youtube.js";
 import { retagExport } from "./lib/retag.js";
-import { cleanupStaleIlistenPlaylists, classifyOsascriptError, handoffToAppleMusic, ILISTEN_FOLDER, MASTER_PLAYLIST } from "./lib/appleMusic.js";
+import { cleanupStaleIlistenPlaylists, classifyOsascriptError, handoffToAppleMusic, ILISTEN_FOLDER, MASTER_PLAYLIST, readPlaylistEntries, readPlaylistInventory, reconcilePlaylist } from "./lib/appleMusic.js";
+import { identityPatch } from "./lib/musicIndex.js";
+import { planCloudRowSwap, planReconcile, summarizePreflight, validateReconcilePlan } from "./lib/reconcile.js";
 import { detectIpods, verifyIpodVolume } from "./lib/ipod.js";
 import { appendFileLog } from "./lib/filelog.js";
 import { organizeExport } from "./lib/organize.js";
@@ -31,7 +33,10 @@ import { splitYoutubeUrls } from "./lib/youtube.js";
 
 const PORT = Number(process.env.ILISTEN_PORT || 4317);
 const AI_METADATA_HEALTH_CACHE_MS = 30000;
-const RECONVERT_OUTPUT_OPTIONS = new Set(["best-youtube", "ipod-safe-aac", "mp3-v0", "aac-256", "alac"]);
+// Single source of truth with the converter. Repair-preset ids get persisted into
+// job.outputOption by runAudioRepair, so omitting them here made an option-less
+// reconvert of a repaired job 400 and rendered an empty picker in the UI.
+const RECONVERT_OUTPUT_OPTIONS = SUPPORTED_OUTPUT_OPTIONS;
 const AUDIO_ISSUE_TAGS = new Set(["bass_crackle", "left_channel_disturbance"]);
 const ACTIVE_AUDIO_REPAIR_STATUSES = new Set(["analyzing", "repair_queued", "repairing"]);
 
@@ -437,7 +442,9 @@ async function runAiApprove(state, job) {
       appleMusicPlaylistStatus: "pending",
       readyForFinderSync: 0,
       syncState: "",
-      musicPersistentId: "",
+      // Keep the Music identity: it is still the same track, only its tags went
+      // stale. Clearing the tag version is what routes it to refresh-not-add.
+      musicTagVersion: "",
       lastError: "",
       aiMetadataStatus: "approved",
       aiMetadataModel: proposal.model || model,
@@ -618,7 +625,7 @@ async function runReconvert(state, job, { outputOption, replaceExisting = true }
       appleMusicPlaylistStatus: "pending",
       readyForFinderSync: 0,
       syncState: "",
-      musicPersistentId: "",
+      musicTagVersion: "",
       error: "",
       lastError: "",
       warning: result.warning || "",
@@ -656,6 +663,9 @@ async function runReconvert(state, job, { outputOption, replaceExisting = true }
       readyForFinderSync: job.readyForFinderSync,
       syncState: job.syncState,
       musicPersistentId: job.musicPersistentId,
+      musicDatabaseId: job.musicDatabaseId,
+      musicLocationPath: job.musicLocationPath,
+      musicTagVersion: job.musicTagVersion,
       error: "",
       lastError: error.message,
       warning: job.warning || "",
@@ -1035,7 +1045,12 @@ export async function route(req, res, state, allowedOrigins) {
       send(res, req, allowedOrigins, 400, { error: "Paste one or more valid YouTube links.", rejected });
       return;
     }
-    const result = createJobs(state.db, accepted, body.outputOption || "best-youtube");
+    const outputOption = body.outputOption || "best-youtube";
+    if (!SUPPORTED_OUTPUT_OPTIONS.has(outputOption)) {
+      send(res, req, allowedOrigins, 400, { error: `Unsupported output option: ${outputOption}` });
+      return;
+    }
+    const result = createJobs(state.db, accepted, outputOption);
     addLog(state.db, `Added ${result.created.length} YouTube link${result.created.length === 1 ? "" : "s"}.`, null, "Queue:");
     if (rejected.length) addLog(state.db, `${rejected.length} non-YouTube link${rejected.length === 1 ? "" : "s"} rejected.`, "warn", "Queue:");
     emit(state, { type: "jobs", jobs: result.jobs, logs: listLogs(state.db) });
@@ -1517,7 +1532,7 @@ export async function route(req, res, state, allowedOrigins) {
           appleMusicPlaylistStatus: "pending",
           readyForFinderSync: 0,
           syncState: "",
-          musicPersistentId: "",
+          musicTagVersion: "",
           lastError: "",
         });
         addLog(state.db, `Approved and organized ${updated.artist} — ${updated.title}.`, "ok", "Organize:");
@@ -1611,7 +1626,9 @@ export async function route(req, res, state, allowedOrigins) {
         updateJob(state.db, job.id, {
           appleMusicImportStatus: "imported",
           appleMusicPlaylistStatus: "added",
-          musicPersistentId: result.persistentId,
+          // identityPatch only writes non-empty ids, so a SKIPPED/duplicate
+          // result can never blank an id we already had.
+          ...identityPatch(result),
           readyForFinderSync: 1,
           syncState: "needs_manual",
           lastError: "",
@@ -1652,15 +1669,102 @@ export async function route(req, res, state, allowedOrigins) {
     return;
   }
 
+  if (req.method === "GET" && url.pathname === "/applemusic/preflight") {
+    const approved = selectAppleMusicHandoffJobs(listJobs(state.db)).eligible;
+    try {
+      const [playlists, entries] = await Promise.all([
+        (state.readPlaylistInventory || readPlaylistInventory)(),
+        (state.readPlaylistEntries || readPlaylistEntries)(MASTER_PLAYLIST),
+      ]);
+      const keep = new Set(approved.map((job) => job.musicDatabaseId).filter(Boolean));
+      const plan = planReconcile(entries, keep.size ? keep : new Set(entries.map((e) => e.databaseId)));
+      send(res, req, allowedOrigins, 200, {
+        ...summarizePreflight(playlists, { syncPlaylist: MASTER_PLAYLIST, expectedCount: approved.length }),
+        drift: {
+          duplicates: plan.duplicates.length,
+          orphans: plan.orphans.length,
+          cloudRows: plan.cloudRows.length,
+          danglingRows: plan.danglingRows.length,
+          keptCount: plan.keptCount,
+          total: plan.total,
+        },
+        folder: ILISTEN_FOLDER,
+        master: MASTER_PLAYLIST,
+      });
+    } catch (error) {
+      const classified = classifyOsascriptError(error);
+      send(res, req, allowedOrigins, 200, { blocked: true, kind: classified.kind, message: classified.userMessage });
+    }
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/applemusic/reconcile") {
+    const body = await readJson(req);
+    // Dry run is the default on purpose: this is the only destructive Apple Music
+    // operation in the app, so it must be opted into explicitly.
+    const dryRun = body.dryRun !== false;
+    const approved = selectAppleMusicHandoffJobs(listJobs(state.db)).eligible;
+    try {
+      const entries = await (state.readPlaylistEntries || readPlaylistEntries)(MASTER_PLAYLIST);
+      const keep = new Set(approved.map((job) => job.musicDatabaseId).filter(Boolean));
+      const plan = planReconcile(entries, keep);
+      const swap = planCloudRowSwap(plan.cloudRows, approved);
+      const summary = {
+        dryRun,
+        playlist: MASTER_PLAYLIST,
+        total: plan.total,
+        keptCount: plan.keptCount,
+        duplicates: plan.duplicates.length,
+        orphans: plan.orphans.length,
+        cloudRows: plan.cloudRows.length,
+        swappable: swap.swappable.length,
+        unmatchedCloudRows: swap.missing.map(({ title, artist, album }) => ({ title, artist, album })),
+        removeIndices: plan.removeIndices,
+      };
+
+      const check = validateReconcilePlan(plan);
+      if (dryRun || !check.ok) {
+        if (!dryRun && !check.ok) addLog(state.db, `Reconcile not run: ${check.reason}`, "warn", "Sync:", "applemusic");
+        send(res, req, allowedOrigins, 200, { ...summary, applied: false, reason: check.reason || "" });
+        return;
+      }
+
+      const result = await (state.reconcilePlaylist || reconcilePlaylist)(MASTER_PLAYLIST, plan.removeIndices);
+      if (!result.ok) {
+        addLog(state.db, `Reconcile aborted: ${result.reason}`, "err", "Sync:", "applemusic");
+        emit(state, { type: "logs", logs: listLogs(state.db) });
+        send(res, req, allowedOrigins, 200, { ...summary, applied: false, reason: result.reason });
+        return;
+      }
+      const msg = `Reconciled "${MASTER_PLAYLIST}": removed ${result.removed} row${result.removed === 1 ? "" : "s"} (${plan.duplicates.length} duplicate, ${plan.orphans.length} stale), kept ${plan.keptCount}.`;
+      addLog(state.db, msg, "ok", "Sync:", "applemusic");
+      void appendFileLog(state.project, "applemusic.log", msg);
+      emit(state, { type: "logs", logs: listLogs(state.db) });
+      send(res, req, allowedOrigins, 200, { ...summary, applied: true, removed: result.removed, logs: listLogs(state.db) });
+    } catch (error) {
+      const classified = classifyOsascriptError(error);
+      addLog(state.db, classified.userMessage, "err", "Sync:", "applemusic");
+      send(res, req, allowedOrigins, 200, { blocked: true, kind: classified.kind, message: classified.userMessage, logs: listLogs(state.db) });
+    }
+    return;
+  }
+
   if (req.method === "GET" && url.pathname === "/ipod/devices") {
     const detection = await detectIpods();
+    const d = detection.device?.connected ? detection.device : null;
+    // Write every key unconditionally. These used to be written only while a
+    // device was attached, so after a disconnect the app kept reporting a stale
+    // name and capacity next to connected:false.
     setState(state.db, "ipod_detected", detection.connected ? "1" : "0");
-    if (detection.device?.connected) {
-      setState(state.db, "ipod_name", detection.device.name || "");
-      setState(state.db, "ipod_free_space", String(detection.device.freeBytes || 0));
-      setState(state.db, "ipod_capacity", String(detection.device.capacityBytes || 0));
-      setState(state.db, "disk_use_enabled", detection.device.diskUseEnabled ? "1" : "0");
-      setState(state.db, "can_sync_finder", detection.device.canSyncViaFinder ? "1" : "0");
+    setState(state.db, "ipod_name", d?.name || "");
+    setState(state.db, "ipod_free_space", String(d?.freeBytes || 0));
+    setState(state.db, "ipod_capacity", String(d?.capacityBytes || 0));
+    setState(state.db, "disk_use_enabled", d?.diskUseEnabled ? "1" : "0");
+    setState(state.db, "can_sync_finder", d?.canSyncViaFinder ? "1" : "0");
+    if (d) setState(state.db, "ipod_last_seen_at", isoNow());
+    if (!d?.volumePath) {
+      const remembered = getState(state.db, "ipod_volume_path", "");
+      if (remembered && !existsSync(remembered)) setState(state.db, "ipod_volume_path", "");
     }
     void appendFileLog(state.project, "ipod.log", `devices: connected=${detection.connected} mounted=${detection.mounted.length} usb=${detection.usb.length}`);
     send(res, req, allowedOrigins, 200, { ...detection, selectedPath: getState(state.db, "ipod_volume_path", "") });
