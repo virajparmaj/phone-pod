@@ -37,20 +37,20 @@ export function exportCSV(tracks) {
     t.status === "queued" ? "Waiting for local helper conversion." : "",
   ]);
   const csv = [cols, ...rows].map((r) => r.map(csvField).join(",")).join("\n");
-  triggerDownload("ilisten-report.csv", csv, "text/csv");
+  triggerDownload("phonepod-report.csv", csv, "text/csv");
 }
 
 export function exportLogs(logs) {
   const text = logs.map((l) => `${l.t} ${l.label ? l.label + " " : ""}${l.msg}`).join("\n");
-  triggerDownload("ilisten-logs.txt", text);
+  triggerDownload("phonepod-logs.txt", text);
 }
 
 export function exportLibraryManifest(tracks, pattern = "track-song", options = {}) {
-  triggerDownload("ilisten-library-manifest.txt", buildLibraryManifest(tracks, pattern, options));
+  triggerDownload("phonepod-library-manifest.txt", buildLibraryManifest(tracks, pattern, options));
 }
 
 export function exportBackendManifest(tracks, pattern = "track-song", options = {}) {
-  triggerDownload("ilisten-conversion-plan.txt", buildBackendManifest(tracks, pattern, options));
+  triggerDownload("phonepod-conversion-plan.txt", buildBackendManifest(tracks, pattern, options));
 }
 
 const RESERVED_WINDOWS_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
@@ -137,7 +137,7 @@ export function libraryEntries(tracks, pattern = "track-song", options = {}) {
 
 export function buildBackendManifest(tracks, pattern = "track-song", options = {}) {
   const lines = [
-    "iListen Conversion Plan",
+    "PhonePod Conversion Plan",
     "Use the local helper to download, convert, tag, validate, and export these YouTube links.",
     "Quality note: best available from YouTube cannot restore original studio/master quality.",
     `Queued links: ${tracks.length}`,

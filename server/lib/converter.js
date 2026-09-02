@@ -605,7 +605,7 @@ export class JobRunner {
   }
 }
 
-export async function writePlaylist(project, jobs, filename = "iListen Export.m3u") {
+export async function writePlaylist(project, jobs, filename = "PhonePod Export.m3u") {
   const done = jobs.filter((job) => job.status === "complete" && job.outputPath);
   const path = join(project.exportsDir, "Playlists", filename);
   ensureParent(path);
@@ -628,7 +628,7 @@ export async function writePlaylists(project, jobs) {
 
   const playlists = [];
   for (const [name, items] of groups.entries()) {
-    const filename = `${sanitizePathSegment(name, "iListen Playlist")}.m3u`;
+    const filename = `${sanitizePathSegment(name, "PhonePod Playlist")}.m3u`;
     const path = join(project.exportsDir, "Playlists", filename);
     ensureParent(path);
     const lines = ["#EXTM3U", ...items.map((job) => relativePlaylistPath(job.outputPath))];
@@ -636,6 +636,6 @@ export async function writePlaylists(project, jobs) {
     playlists.push({ name, path, count: items.length });
   }
 
-  const all = await writePlaylist(project, done, "iListen Export.m3u");
+  const all = await writePlaylist(project, done, "PhonePod Export.m3u");
   return { playlists, all, count: done.length };
 }

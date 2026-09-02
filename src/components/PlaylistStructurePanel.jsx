@@ -10,7 +10,7 @@ const treeText = { fontFamily: "var(--font-typewriter)", fontSize: "var(--text-x
 const mutedText = { fontFamily: "var(--font-typewriter)", fontSize: "var(--text-xs)", color: "var(--text-secondary)" };
 
 /**
- * Preview the Apple Music structure iListen will create: a folder "iListen"
+ * Preview the Apple Music structure PhonePod will create: a folder "iListen"
  * containing the master playlist plus one playlist per preserved source group.
  */
 export function PlaylistStructurePanel({ tracks }) {

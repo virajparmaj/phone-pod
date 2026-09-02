@@ -143,7 +143,7 @@ export function mapJobs(jobs = []) {
 export function useConverter() {
   const [tracks, setTracks] = useState([]);
   const [logs, setLogs] = useState([
-    { t: ts(), kind: null, msg: "iListen ready. Start the local helper, then paste YouTube links." },
+    { t: ts(), kind: null, msg: "PhonePod ready. Start the local helper, then paste YouTube links." },
   ]);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [globalCover, setGlobalCover] = useState(null);
@@ -293,10 +293,10 @@ export function useConverter() {
       pushLog(`${result.rejected.length} non-YouTube link${result.rejected.length === 1 ? "" : "s"} rejected.`, "warn", "Queue:");
     }
     if (result.skipped?.length) {
-      pushLog(`${result.skipped.length} YouTube link${result.skipped.length === 1 ? " is" : "s are"} already in your iListen library.`, "warn", "Queue:");
+      pushLog(`${result.skipped.length} YouTube link${result.skipped.length === 1 ? " is" : "s are"} already in your PhonePod library.`, "warn", "Queue:");
     }
     if (!result.created?.length && result.skipped?.length && !result.rejected?.length) {
-      throw new Error("That YouTube link is already in your iListen library.");
+      throw new Error("That YouTube link is already in your PhonePod library.");
     }
     return result.created?.length || 0;
   }, [pushLog, refreshFromResult]);

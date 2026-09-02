@@ -74,7 +74,7 @@ async function main() {
   console.log(`\nmatched: ${matched}  unmatched: ${unmatched}`);
   const inMedia = patches.filter(([, p]) => p.musicLocationPath.includes("/Music/Music/Media")).length;
   if (inMedia) {
-    console.log(`${inMedia} track${inMedia === 1 ? " is" : "s are"} stored inside Music's Media folder, not the iListen exports folder.`);
+    console.log(`${inMedia} track${inMedia === 1 ? " is" : "s are"} stored inside Music's Media folder, not the PhonePod exports folder.`);
     console.log('Turn off Music > Settings > Files > "Copy files to Music Media folder when adding to library" to stop new copies.');
   }
 }

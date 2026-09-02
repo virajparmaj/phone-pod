@@ -103,7 +103,7 @@ describe("planCloudRowSwap", () => {
     expect(result.missing).toHaveLength(0);
   });
 
-  it("reports cloud rows iListen cannot replace, so they can be queued for conversion", () => {
+  it("reports cloud rows PhonePod cannot replace, so they can be queued for conversion", () => {
     const rows = [{ title: "Unowned", artist: "Someone", album: "Nothing" }];
     const result = planCloudRowSwap(rows, [job("Starboy", "The Weeknd", "Starboy")]);
 
@@ -125,7 +125,7 @@ describe("summarizePreflight", () => {
     { name: "Top 25 Most Played", parent: "", smart: true, trackCount: 25, nonFileCount: 15 },
   ];
 
-  it("flags a mismatch between the playlist and what iListen expects", () => {
+  it("flags a mismatch between the playlist and what PhonePod expects", () => {
     const summary = summarizePreflight(playlists, { syncPlaylist: "iPod Sync", expectedCount: 145 });
     expect(summary.matches).toBe(false);
     expect(summary.playlist.trackCount).toBe(291);

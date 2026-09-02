@@ -54,7 +54,7 @@ describe("safe library filenames", () => {
       }),
     ]);
 
-    expect(manifest).toContain("iListen Conversion Plan");
+    expect(manifest).toContain("PhonePod Conversion Plan");
     expect(manifest).toContain("best available from YouTube");
     expect(manifest).toContain("https://youtube.com/watch?v=real-source");
     expect(manifest).toContain("Status: queued");

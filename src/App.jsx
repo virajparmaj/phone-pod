@@ -171,8 +171,8 @@ export default function App() {
     const message = [
       `Delete "${track.title}" by ${track.artist}?`,
       track.status === "complete"
-        ? "This removes the converted file from your iListen project."
-        : "This removes the queued conversion from your iListen project.",
+        ? "This removes the converted file from your PhonePod project."
+        : "This removes the queued conversion from your PhonePod project.",
       alreadyAdded
         ? `It may still exist in Apple Music under "${track.playlists?.[0] || "iPod Sync"}" and would need manual cleanup there.`
         : "",

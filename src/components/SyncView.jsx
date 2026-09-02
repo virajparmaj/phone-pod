@@ -37,7 +37,7 @@ function Step({ index, label, tone, detail }) {
 }
 
 const finderSteps = [
-  "Select “User's iPod” in Finder → Music tab.",
+  "Select your iPod's device entry in Finder → Music tab.",
   "Choose selected playlists → tick “iPod Sync”.",
   "Apply/Sync, then eject before unplugging.",
 ];
@@ -277,7 +277,7 @@ export function SyncView({ tracks, helper, ipod, actions, onShowToast, onEdit, o
         return;
       }
       if (!preview.removeIndices?.length) {
-        onShowToast(preview.reason || "Playlist already matches iListen.");
+        onShowToast(preview.reason || "Playlist already matches PhonePod.");
         setPreflight(await actions.loadPreflight());
         return;
       }

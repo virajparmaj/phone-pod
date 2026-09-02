@@ -158,7 +158,7 @@ export async function addToPlaylist(playlistName, paths, { onChunk } = {}) {
   return merged;
 }
 
-export async function cleanupStaleIlistenPlaylists() {
+export async function cleanupStalePhonepodPlaylists() {
   const { stdout } = await runOsascript(CLEAN_STALE_PLAYLISTS_SCRIPT, []);
   return stdout.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 }
@@ -351,7 +351,7 @@ export function classifyOsascriptError(error) {
     return {
       kind: "tcc-denied",
       userMessage:
-        "macOS blocked iListen from controlling Music. Approve it under System Settings → " +
+        "macOS blocked PhonePod from controlling Music. Approve it under System Settings → " +
         "Privacy & Security → Automation → (your terminal / node) → Music, then retry. " +
         "You can also import the exports folder into Music manually.",
     };

@@ -1,3 +1,19 @@
+## Local-only agent handoff + personal notes — contain personal library/playlist state; keep OFF the public repo
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.impeccable.md
+notes/
+.notes/
+NOTES.md
+TODO.md
+scratch/
+*.private.md
+*.local.md
+*.notes.md
+HANDOFF.md
+handoff/
+
 ## Dependencies
 node_modules/
 jspm_packages/
@@ -55,7 +71,7 @@ pnpm-debug.log*
 *.db-wal
 *.db-journal
 
-## iListen local project output
+## PhonePod local project output (folder name kept as "iListen Project")
 iListen Project/
 staging/
 artwork/
@@ -117,6 +133,9 @@ desktop.ini
 .codex/
 .claude/
 .cursor/
+.aider*
+.github/copilot-instructions.md
+copilot-instructions.md
 
 ## Optional local model / cache drops
 models/

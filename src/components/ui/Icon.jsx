@@ -1,4 +1,4 @@
-// iListen bitmap icon set — classic-system glyphs on a 16px grid,
+// PhonePod bitmap icon set — classic-system glyphs on a 16px grid,
 // rendered crisp-edged with a 1px white emboss so they read as
 // chiseled into the metal. Add new glyphs by adding a 16-row matrix.
 const GLYPHS = {

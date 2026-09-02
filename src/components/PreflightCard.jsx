@@ -15,7 +15,7 @@ function Line({ tone = "neutral", label, detail, action = null }) {
 
 /**
  * "Before you sync" — shows how the Apple Music playlist has drifted from what
- * iListen believes, and offers a reconcile that fixes it in place.
+ * PhonePod believes, and offers a reconcile that fixes it in place.
  *
  * This replaces the delete-and-rebuild-the-playlist ritual.
  */
@@ -58,7 +58,7 @@ export function PreflightCard({ preflight, busy = false, onRefresh, onReconcile,
         <Line
           tone={matches ? "success" : "warning"}
           label={matches ? "OK" : "Drift"}
-          detail={`${preflight.master}: ${count} track${count === 1 ? "" : "s"} · iListen has ${expectedCount} approved`}
+          detail={`${preflight.master}: ${count} track${count === 1 ? "" : "s"} · PhonePod has ${expectedCount} approved`}
         />
 
         {drift.duplicates > 0 && (
@@ -100,7 +100,7 @@ export function PreflightCard({ preflight, busy = false, onRefresh, onReconcile,
         {otherPlaylists.length > 0 && (
           <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--border-hairline)" }}>
             <div style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)", lineHeight: "var(--leading-normal)" }}>
-              Finder syncs whatever you tick in its Music tab, and that choice isn’t visible to iListen.
+              Finder syncs whatever you tick in its Music tab, and that choice isn’t visible to PhonePod.
               You have <strong>{otherPlaylists.length}</strong> other playlist{otherPlaylists.length === 1 ? "" : "s"} totalling{" "}
               <strong>{otherTrackTotal}</strong> tracks — if Finder reports more than {expectedCount}, untick everything except{" "}
               <strong>{preflight.master}</strong>.

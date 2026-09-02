@@ -12,7 +12,7 @@ import { parseLibraryXml } from "./lib/libraryXml.js";
 import { searchTracks } from "./lib/youtubeSearch.js";
 import { isYoutubeUrl } from "./lib/youtube.js";
 import { retagExport } from "./lib/retag.js";
-import { cleanupStaleIlistenPlaylists, classifyOsascriptError, handoffToAppleMusic, ILISTEN_FOLDER, MASTER_PLAYLIST, readPlaylistEntries, readPlaylistInventory, reconcilePlaylist } from "./lib/appleMusic.js";
+import { cleanupStalePhonepodPlaylists, classifyOsascriptError, handoffToAppleMusic, ILISTEN_FOLDER, MASTER_PLAYLIST, readPlaylistEntries, readPlaylistInventory, reconcilePlaylist } from "./lib/appleMusic.js";
 import { identityPatch } from "./lib/musicIndex.js";
 import { planCloudRowSwap, planReconcile, summarizePreflight, validateReconcilePlan } from "./lib/reconcile.js";
 import { detectIpods, verifyIpodVolume } from "./lib/ipod.js";
@@ -1657,7 +1657,7 @@ export async function route(req, res, state, allowedOrigins) {
 
   if (req.method === "POST" && url.pathname === "/applemusic/cleanup") {
     try {
-      const removed = await cleanupStaleIlistenPlaylists();
+      const removed = await cleanupStalePhonepodPlaylists();
       addLog(state.db, `Apple Music cleanup removed ${removed.length} stale playlist${removed.length === 1 ? "" : "s"}.`, "ok", "Sync:", "applemusic");
       emit(state, { type: "logs", logs: listLogs(state.db) });
       send(res, req, allowedOrigins, 200, { removed, jobs: listJobs(state.db), logs: listLogs(state.db) });
@@ -1878,7 +1878,7 @@ export function probeRunningHelper({ host = "127.0.0.1", port = PORT, timeoutMs 
 
 export function helperReuseMessage(health, host = "127.0.0.1", port = PORT) {
   const lines = [
-    `iListen helper is already running at http://${host}:${port}.`,
+    `PhonePod helper is already running at http://${host}:${port}.`,
     "Reusing the existing local helper instead of starting another one.",
   ];
 
@@ -1889,13 +1889,13 @@ export function helperReuseMessage(health, host = "127.0.0.1", port = PORT) {
 export function helperStartupMessage(error, host = "127.0.0.1", port = PORT) {
   if (error?.code === "EADDRINUSE") {
     return [
-      `iListen helper could not start because ${host}:${port} is already in use.`,
-      "Another iListen helper is probably already running.",
+      `PhonePod helper could not start because ${host}:${port} is already in use.`,
+      "Another PhonePod helper is probably already running.",
       `Use \`lsof -nP -iTCP:${port} -sTCP:LISTEN\` to see the active process, then stop it or reuse it.`,
     ].join("\n");
   }
 
-  return error?.message || `Failed to start iListen helper on ${host}:${port}.`;
+  return error?.message || `Failed to start PhonePod helper on ${host}:${port}.`;
 }
 
 const state = createAppState();
@@ -1918,7 +1918,7 @@ async function startCli() {
     })();
   });
   app.listen("127.0.0.1", () => {
-    console.log(`iListen local helper listening on http://127.0.0.1:${PORT}`);
+    console.log(`PhonePod local helper listening on http://127.0.0.1:${PORT}`);
     console.log("Open the web app and pair it with this helper.");
   });
 }

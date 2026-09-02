@@ -1,15 +1,15 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>iListen — Converter (preview)</title>
-<link rel="icon" type="image/png" href="./i-listen-logo.png" />
-<link rel="apple-touch-icon" href="./i-listen-logo.png" />
+<title>PhonePod — Converter (preview)</title>
+<link rel="icon" type="image/png" href="./phonepod-logo.png" />
+<link rel="apple-touch-icon" href="./phonepod-logo.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Limelight&family=Kaushan+Script&family=Special+Elite&family=VT323&display=swap" rel="stylesheet" />
 <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
 <style>/* ============================================================
-   iListen — Design tokens
+   PhonePod — Design tokens
    Silver / white / graphite system with LCD-blue accents,
    echoing the iPod Classic menu and early iTunes utility feel.
    ============================================================ */
@@ -185,7 +185,7 @@
 }
 
 /* ============================================================
-   iListen — global base styles & resets
+   PhonePod — global base styles & resets
    ============================================================ */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -284,7 +284,7 @@ a:hover { text-decoration: underline; }
 
 
 /* ===== components/ui/Icon.jsx ===== */
-// iListen bitmap icon set — classic-system glyphs on a 16px grid,
+// PhonePod bitmap icon set — classic-system glyphs on a 16px grid,
 // rendered crisp-edged with a 1px white emboss so they read as
 // chiseled into the metal. Add new glyphs by adding a 16-row matrix.
 const GLYPHS = {
@@ -823,7 +823,7 @@ function Modal({ open, onClose, title = "", width = 560, children, footer = null
 }
 
 /* ===== data/mockData.js ===== */
-// iListen — prototype data, presets, options, and status metadata.
+// PhonePod — prototype data, presets, options, and status metadata.
 const PRESETS = [
   { id: "balanced", name: "iPod Balanced", spec: "MP3 VBR · highest quality", tag: "Recommended", kbps: 245, ext: "mp3" },
   { id: "max", name: "Maximum MP3", spec: "320 kbps CBR · largest size", tag: null, kbps: 320, ext: "mp3" },
@@ -967,11 +967,11 @@ function exportCSV(tracks) {
     t.status === "queued" ? "Backend conversion is not connected in this build." : "",
   ]);
   const csv = [cols, ...rows].map((r) => r.map(csvField).join(",")).join("\n");
-  triggerDownload("ilisten-report.csv", csv, "text/csv");
+  triggerDownload("phonepod-report.csv", csv, "text/csv");
 }
 function exportLogs(logs) {
   const text = logs.map((l) => `${l.t} ${l.label ? l.label + " " : ""}${l.msg}`).join("\n");
-  triggerDownload("ilisten-logs.txt", text);
+  triggerDownload("phonepod-logs.txt", text);
 }
 function exportLibraryManifest(tracks, pattern = "track-song") {
   const done = tracks.filter((t) => t.status === "complete");
@@ -989,11 +989,11 @@ function exportLibraryManifest(tracks, pattern = "track-song") {
       ts.forEach((t) => lines.push(`      ${filenameFor(t, pattern)}`));
     });
   });
-  triggerDownload("ilisten-library-manifest.txt", lines.join("\n"));
+  triggerDownload("phonepod-library-manifest.txt", lines.join("\n"));
 }
 function exportBackendManifest(tracks, pattern = "track-song") {
   const lines = [
-    "iListen Backend Conversion Manifest",
+    "PhonePod Backend Conversion Manifest",
     "Backend conversion is not connected in this frontend build.",
     `Queued imports: ${tracks.length}`,
     "",
@@ -1010,7 +1010,7 @@ function exportBackendManifest(tracks, pattern = "track-song") {
       lines.push("");
     });
   }
-  triggerDownload("ilisten-backend-manifest.txt", lines.join("\n").trimEnd());
+  triggerDownload("phonepod-backend-manifest.txt", lines.join("\n").trimEnd());
 }
 function filenameFor(t, pattern) {
   const ext = t.format === "aac" ? "m4a" : "mp3";
@@ -1033,7 +1033,7 @@ function ts() {
 function useConverter() {
   const [tracks, setTracks] = useState([]);
   const [logs, setLogs] = useState([
-    { t: ts(), kind: null, msg: "iListen ready. Paste links to build a backend conversion queue." },
+    { t: ts(), kind: null, msg: "PhonePod ready. Paste links to build a backend conversion queue." },
     { t: ts(), kind: "warn", label: "Prototype:", msg: "Backend conversion is not connected in this build." },
   ]);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
@@ -1153,8 +1153,8 @@ function useConverter() {
 }
 
 /* ===== shared brand mark ===== */
-const BRAND_LOGO_SRC = "./i-listen-logo.png";
-function BrandMark({ showWordmark = false, size = 32, label = "iListen", subtitle = null, style = {}, imageStyle = {}, wordmarkStyle = {} }) {
+const BRAND_LOGO_SRC = "./phonepod-logo.png";
+function BrandMark({ showWordmark = false, size = 32, label = "PhonePod", subtitle = null, style = {}, imageStyle = {}, wordmarkStyle = {} }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, ...style }}>
       <img
@@ -1177,7 +1177,7 @@ function BrandMark({ showWordmark = false, size = 32, label = "iListen", subtitl
       {showWordmark ? (
         <div style={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1, ...wordmarkStyle }}>
           <span style={{ fontFamily: "var(--font-deco)", fontSize: 20, fontWeight: "var(--weight-regular)", letterSpacing: "var(--tracking-wide)", color: "inherit", whiteSpace: "nowrap" }}>
-            <span style={{ color: "var(--ipod-lcd)" }}>i</span>Listen
+            Phone<span style={{ color: "var(--ipod-lcd)" }}>Pod</span>
           </span>
           {subtitle ? (
             <span style={{ marginTop: 4, fontFamily: "var(--font-typewriter)", fontSize: "var(--text-xs)", letterSpacing: "var(--tracking-label)", color: "currentColor", opacity: 0.72, textTransform: "uppercase", whiteSpace: "nowrap" }}>

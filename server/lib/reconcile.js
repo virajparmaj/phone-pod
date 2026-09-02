@@ -67,7 +67,7 @@ export function planReconcile(entries = [], keepDatabaseIds = []) {
  */
 export function validateReconcilePlan(plan, { minKeep = 1 } = {}) {
   if (!plan || !Array.isArray(plan.removeIndices)) return { ok: false, reason: "No reconcile plan." };
-  if (!plan.removeIndices.length) return { ok: false, reason: "Playlist already matches iListen; nothing to reconcile." };
+  if (!plan.removeIndices.length) return { ok: false, reason: "Playlist already matches PhonePod; nothing to reconcile." };
   if (plan.keptCount < minKeep) {
     return { ok: false, reason: `Refusing to reconcile: it would leave ${plan.keptCount} tracks in the playlist.` };
   }
@@ -79,7 +79,7 @@ export function validateReconcilePlan(plan, { minKeep = 1 } = {}) {
  * against the local library, so they can be swapped for an owned file.
  *
  * @param {object[]} rows rows from planReconcile().cloudRows
- * @param {object[]} jobs iListen jobs with an outputPath
+ * @param {object[]} jobs PhonePod jobs with an outputPath
  * @returns {{ swappable: Array<{row: object, job: object}>, missing: object[] }}
  */
 export function planCloudRowSwap(rows = [], jobs = []) {
@@ -102,7 +102,7 @@ export function planCloudRowSwap(rows = [], jobs = []) {
 
 /**
  * Summarize a playlist inventory for the "Before you sync" card.
- * `expectedCount` is how many approved tracks iListen believes should be there.
+ * `expectedCount` is how many approved tracks PhonePod believes should be there.
  */
 export function summarizePreflight(playlists = [], { syncPlaylist, expectedCount = 0 } = {}) {
   const target = playlists.find((p) => p.name === syncPlaylist) || null;
@@ -115,7 +115,7 @@ export function summarizePreflight(playlists = [], { syncPlaylist, expectedCount
     expectedCount,
     matches: Boolean(target) && target.trackCount === expectedCount,
     // Finder syncs whatever the user ticked, and that selection is not exposed to
-    // scripting. All iListen can do is show the arithmetic.
+    // scripting. All PhonePod can do is show the arithmetic.
     otherPlaylists: others.map(({ name, trackCount, nonFileCount }) => ({ name, trackCount, nonFileCount })),
     otherTrackTotal: others.reduce((sum, p) => sum + p.trackCount, 0),
     // Playlist ROWS, not unique songs: a song in five playlists counts five

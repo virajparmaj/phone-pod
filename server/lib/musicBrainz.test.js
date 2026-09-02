@@ -95,7 +95,7 @@ describe("MusicBrainz metadata lookup", () => {
 
     expect(requestedUrl).toContain("/recording?");
     expect(requestedUrl).toContain("fmt=json");
-    expect(requestedHeaders["User-Agent"]).toContain("iListen");
+    expect(requestedHeaders["User-Agent"]).toContain("PhonePod");
     expect(result.candidates[0]).toMatchObject({ title: "Song", artist: "Artist", album: "Album" });
   });
 });

@@ -1,4 +1,4 @@
-// Barrel export for the iListen design-system primitives.
+// Barrel export for the PhonePod design-system primitives.
 export { Icon, ICON_NAMES } from "./Icon.jsx";
 export { Button } from "./Button.jsx";
 export { Card } from "./Card.jsx";

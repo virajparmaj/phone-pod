@@ -1,9 +1,9 @@
 {
-  "name": "ilisten",
+  "name": "phonepod",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "iListen \u2014 a retro iPod Classic-inspired web app with a localhost helper for YouTube-to-iPod conversion.",
+  "description": "PhonePod \u2014 a retro iPod Classic-inspired web app with a localhost helper for YouTube-to-iPod conversion.",
   "scripts": {
     "dev": "vite",
     "helper": "node --experimental-sqlite server/index.js",

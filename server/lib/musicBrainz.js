@@ -1,5 +1,5 @@
 const MUSICBRAINZ_BASE_URL = "https://musicbrainz.org/ws/2";
-const USER_AGENT = "iListen/1.0 (local metadata cleanup; https://github.com/local/ilisten)";
+const USER_AGENT = "PhonePod/1.0 (local metadata cleanup; https://github.com/local/phonepod)";
 
 let lastRequestAt = 0;
 

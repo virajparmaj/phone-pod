@@ -5,7 +5,7 @@ import { statSync } from "node:fs";
  * Identity and staleness helpers for the Apple Music handoff.
  *
  * Background: Music copies files into its own Media folder by default, so the
- * export path iListen wrote is NOT the path Music stores. Deduping on the export
+ * export path PhonePod wrote is NOT the path Music stores. Deduping on the export
  * path therefore stops matching after the first add, and every later handoff
  * appends the whole library again. These helpers let the handoff resolve a job to
  * an existing Music track by identity instead of by path, and tell whether that

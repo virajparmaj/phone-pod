@@ -147,7 +147,7 @@ describe("helper asset endpoints", () => {
     expect(msg).toContain("/tmp/iListen Project");
   });
 
-  it("detects a running iListen helper on an occupied port", async () => {
+  it("detects a running PhonePod helper on an occupied port", async () => {
     const health = await probeRunningHelper({
       host: "127.0.0.1",
       port: 4317,

@@ -148,7 +148,7 @@ describe("smart output planning", () => {
 
     expect(result.count).toBe(1);
     expect(result.playlists.map((item) => item.name)).toEqual(["Chill", "Hindi Mix"]);
-    expect(result.all.path.endsWith("iListen Export.m3u")).toBe(true);
+    expect(result.all.path.endsWith("PhonePod Export.m3u")).toBe(true);
   });
 
   it("reconverts from an existing sourcePath without redownloading or inferring YouTube metadata", async () => {

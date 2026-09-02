@@ -1,11 +1,11 @@
 import React from "react";
 
-const LOGO_SRC = "/i-listen-logo.png";
+const LOGO_SRC = "/phonepod-logo.png";
 
 export function BrandMark({
   showWordmark = false,
   size = 32,
-  label = "iListen",
+  label = "PhonePod",
   subtitle = null,
   className = "",
   style = {},
@@ -55,7 +55,7 @@ export function BrandMark({
               whiteSpace: "nowrap",
             }}
           >
-            <span style={{ color: "var(--ipod-lcd)" }}>i</span>Listen
+            Phone<span style={{ color: "var(--ipod-lcd)" }}>Pod</span>
           </span>
           {subtitle ? (
             <span

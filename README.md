@@ -1,4 +1,4 @@
-# iListen
+# PhonePod
 
 A retro iPod Classic-inspired web app for converting rights-cleared YouTube links into iPod-ready audio files through a local helper.
 
@@ -19,7 +19,7 @@ The browser UI can be hosted, but conversion runs on your Mac through `http://12
 - Move approved tracks into a clean `Music Library/{Artist}/{Album}/{Track # - Title}.m4a` structure and retag files before handoff.
 - Add approved tracks to Apple Music's `iPod Sync` playlist for Finder/iPod sync.
 
-Quality note: YouTube-only sources are already compressed. iListen preserves the best available source path it can, but it cannot restore original studio/master quality. If bass-heavy tracks crackle only on the iPod, try the Bass Safe preset; it transcodes to AAC 256 with extra headroom and a limiter so old iPod playback chains are less likely to clip.
+Quality note: YouTube-only sources are already compressed. PhonePod preserves the best available source path it can, but it cannot restore original studio/master quality. If bass-heavy tracks crackle only on the iPod, try the Bass Safe preset; it transcodes to AAC 256 with extra headroom and a limiter so old iPod playback chains are less likely to clip.
 
 ## Run Locally
 
@@ -47,6 +47,16 @@ Install app dependencies:
 ```bash
 npm install
 ```
+
+Configure environment (optional — sensible defaults are built in):
+
+```bash
+cp .env.example .env
+```
+
+Every variable in `.env.example` is a safe placeholder; the file lists all
+supported settings (helper port, CORS origins, project folder, AI model, and
+external tool overrides). `.env` is gitignored.
 
 Start the local helper:
 
@@ -78,11 +88,11 @@ Converted files land in:
 ~/Music/iListen Project/exports/Music Library/
 ```
 
-Each track keeps metadata review, approval, file path, and Apple Music handoff status in SQLite. YouTube metadata is only a first pass; final user-facing names should look like normal music-library entries. iListen uses one required Apple Music sync playlist named `iPod Sync` and does not auto-create `iPod - ...` playlists.
+Each track keeps metadata review, approval, file path, and Apple Music handoff status in SQLite. YouTube metadata is only a first pass; final user-facing names should look like normal music-library entries. PhonePod uses one required Apple Music sync playlist named `iPod Sync` and does not auto-create `iPod - ...` playlists.
 
 ## Local AI Metadata Approval
 
-iListen can run a local Ollama model over completed, unapproved tracks and approve them automatically through the normal organize/retag path.
+PhonePod can run a local Ollama model over completed, unapproved tracks and approve them automatically through the normal organize/retag path.
 
 Default AI settings:
 
@@ -103,7 +113,7 @@ ILISTEN_ACOUSTID_CLIENT_KEY=your-acoustid-key
 Typical local launch:
 
 ```bash
-cd /path/to/Work/tools/i-Listen
+cd /path/to/phonepod
 ILISTEN_METADATA_MODEL=qwen:1.8b npm run helper
 ```
 
@@ -115,7 +125,7 @@ npm run dev
 
 Then open `http://127.0.0.1:5173/`, go to `Sync`, and click `AI approve X unreviewed`. The app processes one completed/unapproved row at a time, shows a row-specific loading animation, moves/renames the file, retags it, and turns the row green only after approval succeeds.
 
-The local model is a metadata chooser/normalizer, not the source of truth. iListen first checks compact evidence from current metadata, embedded tags, YouTube title/uploader/duration/date, top MusicBrainz candidates, Apple/iTunes Search candidates, optional AcoustID candidates, and relevant manual correction examples. When MusicBrainz, Apple/iTunes, or AcoustID evidence is strong enough, iListen can approve from that evidence without calling Ollama; ambiguous rows fall back to `qwen:1.8b`. Low-confidence proposals, unknown albums, and titles that do not match the supplied evidence stay in review instead of being auto-approved. The model should choose from supplied evidence when possible, preserve cleaned current metadata when evidence is weak, and avoid invented albums, years, track numbers, or playlists.
+The local model is a metadata chooser/normalizer, not the source of truth. PhonePod first checks compact evidence from current metadata, embedded tags, YouTube title/uploader/duration/date, top MusicBrainz candidates, Apple/iTunes Search candidates, optional AcoustID candidates, and relevant manual correction examples. When MusicBrainz, Apple/iTunes, or AcoustID evidence is strong enough, PhonePod can approve from that evidence without calling Ollama; ambiguous rows fall back to `qwen:1.8b`. Low-confidence proposals, unknown albums, and titles that do not match the supplied evidence stay in review instead of being auto-approved. The model should choose from supplied evidence when possible, preserve cleaned current metadata when evidence is weak, and avoid invented albums, years, track numbers, or playlists.
 
 Future fine-tuning/evaluation data can be exported from stored manual edits and AI approvals:
 
@@ -183,7 +193,7 @@ Local Vite origins such as `http://localhost:5173` are allowed automatically.
 - `POST /jobs/organize` - applies approved metadata, moves/renames files, retags audio, and marks tracks approved.
 - `GET /events` - streams logs and queue updates over SSE.
 - `POST /applemusic/handoff` - adds approved tracks to Apple Music's `iPod Sync` playlist.
-- `POST /applemusic/cleanup` - removes stale iListen-created playlists from older workflows.
+- `POST /applemusic/cleanup` - removes stale PhonePod-created playlists from older workflows.
 
 ## Verify
 
@@ -192,3 +202,7 @@ npm run test
 npm run lint
 npm run build
 ```
+
+## License
+
+Released under the [MIT License](LICENSE).
