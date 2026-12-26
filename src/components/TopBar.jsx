@@ -2,8 +2,7 @@ import React from "react";
 import { Icon } from "./ui/Icon.jsx";
 import { BrandMark } from "./ui/BrandMark.jsx";
 
-export function TopBar({ tab, setTab, onOpenSettings, onOpenLogs, logCount = 0, jobInfo }) {
-  const tabs = ["Convert", "Library", "Sync", "Import"];
+export function TopBar({ tab, setTab, onOpenSettings, onOpenLogs, logCount = 0, jobInfo, tabs = ["Convert", "Library", "Sync", "Import"] }) {
   const labels = { Import: "Convert with XML" };
   return (
     <header className="il-topbar" style={{
@@ -17,7 +16,7 @@ export function TopBar({ tab, setTab, onOpenSettings, onOpenLogs, logCount = 0, 
       </div>
       <nav className="il-topbar-tabs" style={{ display: "flex", gap: 4, marginLeft: 6 }}>
         {tabs.map((t) => (
-          <button key={t} onClick={() => setTab(t)} style={{
+          <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined} style={{
             height: 32, padding: "0 16px", borderRadius: "var(--radius-sm)", cursor: "pointer",
             fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)", fontFamily: "var(--font-ui)",
             border: "1px solid " + (tab === t ? "var(--accent-primary-press)" : "transparent"),
@@ -29,7 +28,7 @@ export function TopBar({ tab, setTab, onOpenSettings, onOpenLogs, logCount = 0, 
       </nav>
       <div className="il-topbar-actions" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 14 }}>
         <span className="il-topbar-jobs" style={{ fontFamily: "var(--font-typewriter)", fontSize: "var(--text-sm)", color: "var(--text-on-dark-muted)" }}>{jobInfo}</span>
-        <button onClick={onOpenLogs} title="Logs" style={{
+        {onOpenLogs && <button onClick={onOpenLogs} title="Logs" style={{
           display: "flex", alignItems: "center", gap: 7, height: 32, padding: "0 12px",
           borderRadius: "var(--radius-sm)", cursor: "pointer", color: "var(--text-on-dark)",
           background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)",
@@ -38,8 +37,8 @@ export function TopBar({ tab, setTab, onOpenSettings, onOpenLogs, logCount = 0, 
           <Icon name="logs" size={15} color="var(--text-on-dark)" emboss={false} />
           <span className="il-logs-label">Logs</span>
           <span className="il-topbar-log-count" style={{ fontFamily: "var(--font-typewriter)", fontSize: "var(--text-xs)", color: "var(--text-on-dark-muted)" }}>{logCount}</span>
-        </button>
-        <button onClick={onOpenSettings} title="Settings" style={{
+        </button>}
+        {onOpenSettings && <button onClick={onOpenSettings} title="Settings" style={{
           display: "flex", alignItems: "center", gap: 7, height: 32, padding: "0 12px",
           borderRadius: "var(--radius-sm)", cursor: "pointer", color: "var(--text-on-dark)",
           background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)",
@@ -47,7 +46,7 @@ export function TopBar({ tab, setTab, onOpenSettings, onOpenLogs, logCount = 0, 
         }}>
           <Icon name="prefs" size={15} color="var(--text-on-dark)" emboss={false} />
           <span className="il-settings-label">Settings</span>
-        </button>
+        </button>}
       </div>
     </header>
   );

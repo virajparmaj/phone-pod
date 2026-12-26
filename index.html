@@ -4,19 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PhonePod — Converter</title>
+    <meta name="description" content="Build an offline music library for your iPod. Try the PhonePod workspace with a playable sample you can edit and download." />
     <link rel="icon" type="image/png" href="/phonepod-logo.png" />
     <link rel="apple-touch-icon" href="/phonepod-logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- UI runs on the native Apple sans stack (Lucida Grande / Helvetica Neue).
-         Only VT323 is loaded, for the iPod LCD readout. -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=VT323&display=swap"
-      rel="stylesheet"
-    />
+    <!-- VT323 is used only in the iPod LCD readout. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap" />
   </head>
   <body>
     <div id="root"></div>
+    <noscript>The PhonePod demo uses JavaScript to prepare the sample and write your audio tags.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

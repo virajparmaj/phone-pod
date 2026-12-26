@@ -18,7 +18,7 @@ function Field({ label, children, span = 1 }) {
 const presetOptions = PRESETS.map((p) => ({ value: p.id, label: p.name }));
 
 /** Per-track metadata editor with embedded cover-art uploader. */
-export function MetadataEditor({ open, track, onClose, onSave, resizeArtwork = true }) {
+export function MetadataEditor({ open, track, onClose, onSave, resizeArtwork = true, sampleMode = false }) {
   const [draft, setDraft] = React.useState(track);
   React.useEffect(() => setDraft(track), [track]);
   if (!track || !draft) return null;
@@ -47,7 +47,13 @@ export function MetadataEditor({ open, track, onClose, onSave, resizeArtwork = t
         </>
       }
     >
-      <div style={{ display: "grid", gridTemplateColumns: "180px 1fr", gap: 20 }}>
+      {sampleMode ? (
+        <div style={{ display: "grid", gap: 12 }}>
+          <Field label="Title"><Input value={draft.title} onChange={set("title")} maxLength={100} /></Field>
+          <Field label="Artist"><Input value={draft.artist} onChange={set("artist")} maxLength={100} /></Field>
+          <Field label="Album"><Input value={draft.album} onChange={set("album")} maxLength={100} /></Field>
+        </div>
+      ) : <div style={{ display: "grid", gridTemplateColumns: "180px 1fr", gap: 20 }}>
         <div>
           <CoverArtUploader value={draft.coverArt} onChange={(d) => setDraft({ ...draft, coverArt: d })} compact defaultResize={resizeArtwork} />
           <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
@@ -94,7 +100,7 @@ export function MetadataEditor({ open, track, onClose, onSave, resizeArtwork = t
             }} />
           </Field>
         </div>
-      </div>
+      </div>}
     </Modal>
   );
 }

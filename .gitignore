@@ -90,6 +90,7 @@ Library.xml
 *.alac
 *.flac
 *.m4a
+!/public/demo/blue-hour.m4a
 *.m4v
 *.mp3
 *.mp4

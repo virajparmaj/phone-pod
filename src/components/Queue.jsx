@@ -7,10 +7,10 @@ import { AudioIssueFilters } from "./AudioIssueFilters.jsx";
 import { filterByAudioIssues, hasAudioIssue } from "../utils/audioRepair.js";
 import { sortForConversionQueue } from "../utils/trackOrdering.js";
 
-export function Queue({ tracks, onEdit, onArt, onDownload, onRetry, onRemove, onCancel, onReconvert, onAudioIssues, onAudioRepair, onClear, locked = false, selectedIds = new Set(), onToggleSelect, audioIssueFilter = {}, onAudioIssueFilterChange }) {
+export function Queue({ tracks, onEdit, onArt, onDownload, onRetry, onRemove, onCancel, onReconvert, onAudioIssues, onAudioRepair, onClear, locked = false, selectedIds = new Set(), onToggleSelect, audioIssueFilter = {}, onAudioIssueFilterChange, sampleMode = false, onInspect }) {
   const done = tracks.filter((t) => t.status === "complete").length;
   const failed = tracks.filter((t) => t.status === "failed").length;
-  const visibleTracks = filterByAudioIssues(sortForConversionQueue(tracks), audioIssueFilter);
+  const visibleTracks = sampleMode ? tracks : filterByAudioIssues(sortForConversionQueue(tracks), audioIssueFilter);
   const bassFlagged = tracks.filter((track) => track.status === "complete" && hasAudioIssue(track, "bass_crackle"));
   const leftFlagged = tracks.filter((track) => track.status === "complete" && hasAudioIssue(track, "left_channel_disturbance"));
 
@@ -23,10 +23,10 @@ export function Queue({ tracks, onEdit, onArt, onDownload, onRetry, onRemove, on
           <span style={{ fontFamily: "var(--font-typewriter)", fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
             {done} done{failed ? ` · ${failed} failed` : ""} · {tracks.length} total
           </span>
-          <Button size="sm" variant="ghost" onClick={onClear} disabled={!done || locked}>Clear done</Button>
+          {!sampleMode && <Button size="sm" variant="ghost" onClick={onClear} disabled={!done || locked}>Clear done</Button>}
         </div>
       </div>
-      <div style={{ padding: "10px 18px", borderBottom: "1px solid var(--border-soft)", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", background: "var(--surface-recessed)" }}>
+      {!sampleMode && <div style={{ padding: "10px 18px", borderBottom: "1px solid var(--border-soft)", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", background: "var(--surface-recessed)" }}>
         <AudioIssueFilters value={audioIssueFilter} onChange={onAudioIssueFilterChange} compact />
         <span style={{ marginLeft: "auto", display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Button size="sm" variant="secondary" disabled={locked || !bassFlagged.length} onClick={() => onAudioRepair?.(bassFlagged, "bass-safe-plus")}>
@@ -36,7 +36,7 @@ export function Queue({ tracks, onEdit, onArt, onDownload, onRetry, onRemove, on
             Stereo Blend {leftFlagged.length || ""}
           </Button>
         </span>
-      </div>
+      </div>}
 
       {tracks.length === 0 ? (
         <div className="il-queue-empty" style={{ padding: "40px 18px", textAlign: "center", color: "var(--text-secondary)" }}>
@@ -63,6 +63,8 @@ export function Queue({ tracks, onEdit, onArt, onDownload, onRetry, onRemove, on
               locked={locked}
               selected={selectedIds.has(t.id)}
               onToggleSelect={onToggleSelect}
+              sampleMode={sampleMode}
+              onInspect={onInspect}
             />
           ))}
         </div>

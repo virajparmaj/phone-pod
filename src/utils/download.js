@@ -1,8 +1,7 @@
 // Real client-side report exports. Audio conversion and playlist writing happen
 // through the localhost helper when it is connected.
 
-function triggerDownload(filename, text, mime = "text/plain") {
-  const blob = new Blob([text], { type: mime });
+export function downloadBlob(filename, blob) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -11,6 +10,10 @@ function triggerDownload(filename, text, mime = "text/plain") {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function triggerDownload(filename, text, mime = "text/plain") {
+  downloadBlob(filename, new Blob([text], { type: mime }));
 }
 
 const csvField = (v) => {

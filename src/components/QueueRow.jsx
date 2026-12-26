@@ -27,7 +27,7 @@ function Thumb({ track }) {
   );
 }
 
-export function QueueRow({ track, last, onEdit, onArt, onDownload, onRetry, onRemove, onCancel, onReconvert, onAudioIssues, onAudioRepair, locked = false, selected = false, onToggleSelect }) {
+export function QueueRow({ track, last, onEdit, onArt, onDownload, onRetry, onRemove, onCancel, onReconvert, onAudioIssues, onAudioRepair, locked = false, selected = false, onToggleSelect, sampleMode = false, onInspect }) {
   const st = STATUS[track.status];
   const isDone = track.status === "complete";
   const isFail = track.status === "failed";
@@ -40,8 +40,8 @@ export function QueueRow({ track, last, onEdit, onArt, onDownload, onRetry, onRe
   const repairNeeded = needsAudioRepair(track);
 
   return (
-    <div className="il-queue-row" style={{
-      display: "grid", gridTemplateColumns: "46px minmax(0,1fr) 168px max-content", gap: 14, alignItems: "center",
+    <div className={track.projectExport ? "il-queue-row il-project-queue-row" : "il-queue-row"} style={{
+      display: "grid", gridTemplateColumns: sampleMode ? "46px minmax(0,1fr) max-content max-content" : "46px minmax(0,1fr) 168px max-content", gap: 14, alignItems: "center",
       padding: "12px 18px", borderBottom: last ? "none" : "1px solid var(--border-soft)",
       background: isDone ? "rgba(122,168,116,0.06)" : isFail ? "rgba(183,93,93,0.05)" : "transparent",
     }}>
@@ -52,6 +52,7 @@ export function QueueRow({ track, last, onEdit, onArt, onDownload, onRetry, onRe
           <span style={{ fontSize: "var(--text-body)", fontWeight: "var(--weight-semibold)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {track.title}
           </span>
+          {sampleMode && !track.projectExport && <Badge tone="info">Browser sample</Badge>}
           {track.warning && <Icon name="warn" size={14} color="var(--status-warning)" />}
           {issueLabels.map((label) => <Badge key={label} tone="warning">{label}</Badge>)}
         </div>
@@ -71,9 +72,11 @@ export function QueueRow({ track, last, onEdit, onArt, onDownload, onRetry, onRe
       <div className="il-queue-status">
         {inFlight ? (
           <>
-            <ProgressBar value={track.progress} showLabel label={`${track.title} conversion progress`} />
-            <div style={{ fontFamily: "var(--font-typewriter)", fontSize: "var(--text-xs)", color: "var(--text-secondary)", marginTop: 4 }}>{st.label}</div>
+            {!sampleMode && <ProgressBar value={track.progress} showLabel label={`${track.title} conversion progress`} />}
+            <div style={{ fontFamily: "var(--font-typewriter)", fontSize: "var(--text-xs)", color: "var(--text-secondary)", marginTop: 4 }}>{sampleMode ? "Preparing audio" : st.label}</div>
           </>
+        ) : sampleMode && track.projectExport ? (
+          <Badge tone="success">In iPod Sync</Badge>
         ) : isDone && track.metadataReviewStatus !== "approved" ? (
           <Badge tone="warning">Needs review</Badge>
         ) : isDone && track.metadataReviewStatus === "approved" ? (
@@ -84,7 +87,12 @@ export function QueueRow({ track, last, onEdit, onArt, onDownload, onRetry, onRe
       </div>
 
       <div className="il-queue-actions" style={{ display: "flex", gap: 6, justifyContent: "flex-end", alignItems: "center", minWidth: "max-content" }}>
-        {isDone && (
+        {sampleMode && track.projectExport && <Button size="sm" onClick={() => onInspect(track)} aria-label={`File details for ${track.title}`}>File details</Button>}
+        {sampleMode && isDone && !track.projectExport && <>
+          <Button size="sm" onClick={() => onEdit(track)}>Edit metadata</Button>
+          <Button size="sm" variant="primary" iconLeft={<Icon name="get" size={13} emboss={false} />} onClick={() => onDownload(track)}>Download .m4a</Button>
+        </>}
+        {!sampleMode && isDone && (
           <>
             <label title="Select for manifest export" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 28, height: 28, cursor: locked ? "not-allowed" : "pointer", opacity: locked ? 0.5 : 1 }}>
               <input
@@ -108,10 +116,10 @@ export function QueueRow({ track, last, onEdit, onArt, onDownload, onRetry, onRe
         {(isFail || isCanceled) && (
           <>
             <Button size="sm" variant="secondary" disabled={locked} onClick={() => onRetry(track)}>Retry</Button>
-            <Button size="sm" variant="ghost" style={iconButtonStyle} disabled={!canDelete} onClick={() => onRemove(track)} title="Delete conversion"><Icon name="trash" size={14} color="var(--text-secondary)" /></Button>
+            {!sampleMode && <Button size="sm" variant="ghost" style={iconButtonStyle} disabled={!canDelete} onClick={() => onRemove(track)} title="Delete conversion"><Icon name="trash" size={14} color="var(--text-secondary)" /></Button>}
           </>
         )}
-        {(track.status === "queued" || isSkip || isCanceled) && (
+        {!sampleMode && (track.status === "queued" || isSkip || isCanceled) && (
           <>
             <Button size="sm" variant="ghost" style={iconButtonStyle} disabled={locked} onClick={() => onEdit(track)} title="Edit metadata"><Icon name="prefs" size={14} /></Button>
             {!isCanceled && (
@@ -119,7 +127,7 @@ export function QueueRow({ track, last, onEdit, onArt, onDownload, onRetry, onRe
             )}
           </>
         )}
-        {inFlight && (
+        {!sampleMode && inFlight && (
           <>
             <Button size="sm" variant="secondary" disabled={locked} onClick={() => onCancel?.(track)}>Cancel</Button>
             <span style={{ fontFamily: "var(--font-typewriter)", fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>working…</span>
