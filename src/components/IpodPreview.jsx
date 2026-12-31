@@ -2,9 +2,15 @@ import React from "react";
 import { Icon } from "./ui/Icon.jsx";
 import { ArtworkThumb } from "./ArtworkThumb.jsx";
 
-/** Compact iPod Classic "Now Playing" preview with a working click wheel feel. */
-export function IpodPreview({ track }) {
+function timeLabel(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+}
+
+/** Compact iPod Classic "Now Playing" preview. */
+export function IpodPreview({ track, elapsed }) {
   const now = track || { title: "Nothing playing", artist: "—", duration: "0:00", coverArt: null, thumbnailUrl: "", thumbColor: "var(--ipod-graphite)" };
+  const live = elapsed !== undefined && now.durationSec > 0;
+  const progress = live ? Math.min(100, elapsed / now.durationSec * 100) : 38;
   return (
     <div style={{
       borderRadius: "var(--radius-ipod)", padding: 16, minHeight: "clamp(340px, 46vh, 420px)", background: "var(--grad-chrome)",
@@ -40,10 +46,10 @@ export function IpodPreview({ track }) {
           </div>
         </div>
         <div style={{ height: 4, borderRadius: 2, background: "rgba(79,99,115,0.25)", margin: "10px 0 4px", overflow: "hidden" }}>
-          <div style={{ width: "38%", height: "100%", background: "var(--accent-primary)" }} />
+          <div style={{ width: `${progress}%`, height: "100%", background: "var(--accent-primary)" }} />
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "var(--font-lcd)", fontSize: 15, letterSpacing: "var(--tracking-lcd)", color: "var(--accent-primary)" }}>
-          <span>1:24</span><span>-{now.duration}</span>
+          <span>{live ? timeLabel(elapsed) : "1:24"}</span><span>-{live ? timeLabel(Math.max(0, Math.ceil(now.durationSec - elapsed))) : now.duration}</span>
         </div>
       </div>
 

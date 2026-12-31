@@ -1,8 +1,4 @@
-import * as plistModule from "plist";
-
-// `plist` is a CommonJS package; default-import interop differs between plain
-// Node ESM and the Vite/Vitest transform, so resolve the parse fn defensively.
-const plist = plistModule.default || plistModule;
+import { parse } from "plist";
 
 // An Apple Music / iTunes "Export Library…" file is an Apple property list whose
 // top level is a dict with a `Tracks` dict and a `Playlists` array. This module
@@ -138,13 +134,14 @@ export function parseLibraryXml(xml) {
   if (!text.trim()) {
     throw new Error("The selected file is empty. Pick a Music “Export Library…” .xml file.");
   }
-  if (Buffer.byteLength(text, "utf8") > MAX_LIBRARY_BYTES) {
+  const bytes = typeof Buffer === "undefined" ? new globalThis.TextEncoder().encode(text).byteLength : Buffer.byteLength(text, "utf8");
+  if (bytes > MAX_LIBRARY_BYTES) {
     throw new Error(`That file is too large to be a library export (over ${MAX_LIBRARY_BYTES / (1024 * 1024)} MB).`);
   }
 
   let root;
   try {
-    root = plist.parse(text);
+    root = parse(text);
   } catch (error) {
     throw new Error(`Couldn't read the file as a property list: ${error.message}`);
   }

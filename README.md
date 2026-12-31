@@ -2,7 +2,9 @@
 
 A retro iPod Classic-inspired web app for converting rights-cleared YouTube links into iPod-ready audio files through a local helper.
 
-The browser UI can be hosted, but conversion runs on your Mac through `http://127.0.0.1:4317` because `yt-dlp`, FFmpeg, files, logs, and exports need local machine access.
+**[Try PhonePod in your browser](https://i-listen.vercel.app/).** The hosted workspace shows selected exports from the Mac project library and a playable sample. Open the example Library.xml or run the queued sample directly, edit its tags, inspect the organized library, and download the tagged `.m4a` and matching `iPod Sync.m3u8`. The demo writes tags in your browser. The Sync view shows how the Mac workspace hands approved files to Apple Music for the final Finder sync.
+
+The Mac converter runs through a helper at `http://127.0.0.1:4317`. The helper uses `yt-dlp` and FFmpeg to process your own audio sources and stores your library files, logs, and exports on your Mac.
 
 ## What It Does
 

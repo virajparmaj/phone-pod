@@ -43,6 +43,7 @@ export function LocalHelperPanel({ helper }) {
         <div style={{ fontFamily: "var(--font-typewriter)", fontSize: "var(--text-xs)", color: "var(--text-secondary)", lineHeight: 1.45 }}>
           {message}
         </div>
+        {!connected && !checking && <a href="/?mode=demo" style={{ fontSize: "var(--text-sm)" }}>Try the browser demo</a>}
 
         <div style={{ fontFamily: "var(--font-typewriter)", fontSize: "var(--text-xs)", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {helper.helperUrl}

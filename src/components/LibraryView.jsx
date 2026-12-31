@@ -11,11 +11,12 @@ import { audioIssueLabels, filterByAudioIssues, hasAudioIssue, needsAudioRepair 
 function CoverTile({ track, playable, selected, playing, onSelect, onAudioIssues, onAudioRepair }) {
   const issueLabels = audioIssueLabels(track);
   const repairNeeded = needsAudioRepair(track);
+  const actionable = playable || track.projectExport;
   return (
     <div style={{ display: "grid", gap: 7, minWidth: 0 }}>
       <button
         type="button"
-        disabled={!playable}
+        disabled={!actionable}
         onClick={() => onSelect(track)}
         style={{
           width: "100%",
@@ -23,8 +24,8 @@ function CoverTile({ track, playable, selected, playing, onSelect, onAudioIssues
           background: "transparent",
           border: "none",
           textAlign: "left",
-          cursor: playable ? "pointer" : "default",
-          opacity: playable ? 1 : 0.78,
+          cursor: actionable ? "pointer" : "default",
+          opacity: actionable ? 1 : 0.78,
         }}
       >
         <div style={{
@@ -65,8 +66,8 @@ function CoverTile({ track, playable, selected, playing, onSelect, onAudioIssues
         </div>
         <div style={{ marginTop: 8, fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{track.title}</div>
         <div style={{ fontFamily: "var(--font-typewriter)", fontSize: "var(--text-xs)", color: "var(--text-secondary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{track.artist} · {track.qualityLabel || track.format.toUpperCase()}</div>
-        <div style={{ marginTop: 4, fontFamily: "var(--font-typewriter)", fontSize: "var(--text-xs)", color: playable ? "var(--accent-primary)" : "var(--text-secondary)" }}>
-          {!playable ? "Preview unavailable" : selected ? (playing ? "Pause preview" : "Play preview") : "Play preview"}
+        <div style={{ marginTop: 4, fontFamily: "var(--font-typewriter)", fontSize: "var(--text-xs)", color: actionable ? "var(--accent-primary)" : "var(--text-secondary)" }}>
+          {track.projectExport ? "File details" : !playable ? "Preview unavailable" : playing ? "Pause preview" : "Play preview"}
         </div>
       </button>
       {issueLabels.length > 0 && (
@@ -74,18 +75,18 @@ function CoverTile({ track, playable, selected, playing, onSelect, onAudioIssues
           {issueLabels.map((label) => <Badge key={label} tone="warning">{label}</Badge>)}
         </div>
       )}
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        <Button size="sm" variant="secondary" onClick={() => onAudioIssues?.(track)}>Flag issue</Button>
+      {onAudioIssues && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <Button size="sm" variant="secondary" onClick={() => onAudioIssues(track)}>Flag issue</Button>
         {repairNeeded && <Button size="sm" variant="secondary" onClick={() => onAudioRepair?.([track])}>Repair</Button>}
-      </div>
+      </div>}
     </div>
   );
 }
 
 function FolderTree({ tracks, pattern, avoidOverwrite }) {
-  const byArtist = {};
+  const byArtist = Object.create(null);
   libraryEntries(tracks, pattern, { avoidOverwrite }).forEach((entry) => {
-    byArtist[entry.artist] = byArtist[entry.artist] || {};
+    byArtist[entry.artist] = byArtist[entry.artist] || Object.create(null);
     byArtist[entry.artist][entry.album] = byArtist[entry.artist][entry.album] || [];
     byArtist[entry.artist][entry.album].push(entry);
   });
@@ -134,10 +135,11 @@ function PlaylistTree({ tracks }) {
   );
 }
 
-export function LibraryView({ tracks, pattern, avoidOverwrite = true, locked = false, onZip, onCSV, helperConnected = false, onAudioIssues, onAudioRepair, audioIssueFilter = {}, onAudioIssueFilterChange }) {
+export function LibraryView({ tracks, pattern, avoidOverwrite = true, locked = false, onZip, onCSV, helperConnected = false, onAudioIssues, onAudioRepair, audioIssueFilter = {}, onAudioIssueFilterChange, sampleActions }) {
   const doneAll = tracks.filter((t) => t.status === "complete");
   const done = filterByAudioIssues(doneAll, audioIssueFilter);
   const playableTracks = done.filter((track) => track.audioUrl);
+  const selectableTracks = sampleActions ? done : playableTracks;
   const bassFlagged = doneAll.filter((track) => hasAudioIssue(track, "bass_crackle"));
   const leftFlagged = doneAll.filter((track) => hasAudioIssue(track, "left_channel_disturbance"));
   const [selectedId, setSelectedId] = React.useState("");
@@ -145,19 +147,20 @@ export function LibraryView({ tracks, pattern, avoidOverwrite = true, locked = f
   const [playbackError, setPlaybackError] = React.useState("");
   const [autoplayKey, setAutoplayKey] = React.useState("");
   const audioRef = React.useRef(null);
+  const playbackAvailable = helperConnected || Boolean(sampleActions);
+  const playbackStartError = sampleActions ? "The sample preview could not start." : "Preview could not start. The helper may be offline or the file may be missing.";
 
   React.useEffect(() => {
-    const playableIds = new Set(playableTracks.map((track) => track.id));
-    if (selectedId && playableIds.has(selectedId)) return;
-    setSelectedId(playableTracks[0]?.id || "");
+    if (selectableTracks.some((track) => track.id === selectedId)) return;
+    setSelectedId(playableTracks[0]?.id || (sampleActions ? selectableTracks[0]?.id : "") || "");
     setIsPlaying(false);
     setPlaybackError("");
-  }, [playableTracks, selectedId]);
+  }, [playableTracks, sampleActions, selectableTracks, selectedId]);
 
   const selectedTrack = done.find((track) => track.id === selectedId) || playableTracks[0] || done[0] || null;
 
   React.useEffect(() => {
-    if (!helperConnected) {
+    if (!playbackAvailable) {
       audioRef.current?.pause();
       setIsPlaying(false);
       return;
@@ -170,13 +173,20 @@ export function LibraryView({ tracks, pattern, avoidOverwrite = true, locked = f
     if (playPromise?.catch) {
       playPromise.catch(() => {
         setIsPlaying(false);
-        setPlaybackError("Preview could not start. The helper may be offline or the file may be missing.");
+        setPlaybackError(playbackStartError);
       });
     }
-  }, [autoplayKey, helperConnected, selectedTrack]);
+  }, [autoplayKey, playbackAvailable, playbackStartError, selectedTrack]);
 
   const handleSelect = React.useCallback((track) => {
-    if (!helperConnected || !track.audioUrl) return;
+    if (track.projectExport) {
+      setSelectedId(track.id);
+      setAutoplayKey("");
+      setIsPlaying(false);
+      setPlaybackError("");
+      return;
+    }
+    if (!playbackAvailable || !track.audioUrl) return;
     setPlaybackError("");
     if (track.id === selectedId) {
       const audio = audioRef.current;
@@ -184,7 +194,7 @@ export function LibraryView({ tracks, pattern, avoidOverwrite = true, locked = f
       if (audio.paused) {
         const playPromise = audio.play();
         if (playPromise?.catch) {
-          playPromise.catch(() => setPlaybackError("Preview could not start. The helper may be offline or the file may be missing."));
+          playPromise.catch(() => setPlaybackError(playbackStartError));
         }
       } else {
         audio.pause();
@@ -193,9 +203,9 @@ export function LibraryView({ tracks, pattern, avoidOverwrite = true, locked = f
     }
     setSelectedId(track.id);
     setAutoplayKey(track.id);
-  }, [helperConnected, selectedId]);
+  }, [playbackAvailable, playbackStartError, selectedId]);
 
-  const canPreviewSelected = helperConnected && Boolean(selectedTrack?.audioUrl);
+  const canPreviewSelected = playbackAvailable && Boolean(selectedTrack?.audioUrl);
 
   return (
     <div className="il-library-grid" style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 20, alignItems: "start" }}>
@@ -205,7 +215,7 @@ export function LibraryView({ tracks, pattern, avoidOverwrite = true, locked = f
           <span style={{ fontFamily: "var(--font-display)", fontWeight: "var(--weight-semibold)", fontSize: "var(--text-h3)", letterSpacing: "-0.01em", lineHeight: "var(--leading-tight)" }}>Converted library</span>
           <span style={{ marginLeft: "auto", fontFamily: "var(--font-typewriter)", fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>{done.length} tracks</span>
         </div>
-        <div style={{ padding: "10px 18px", borderBottom: "1px solid var(--border-soft)", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", background: "var(--surface-recessed)" }}>
+        {!sampleActions && <div style={{ padding: "10px 18px", borderBottom: "1px solid var(--border-soft)", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", background: "var(--surface-recessed)" }}>
           <AudioIssueFilters value={audioIssueFilter} onChange={onAudioIssueFilterChange} compact />
           <span style={{ marginLeft: "auto", display: "flex", gap: 8, flexWrap: "wrap" }}>
             <Button size="sm" variant="secondary" disabled={locked || !bassFlagged.length} onClick={() => onAudioRepair?.(bassFlagged, "bass-safe-plus")}>
@@ -215,12 +225,14 @@ export function LibraryView({ tracks, pattern, avoidOverwrite = true, locked = f
               Stereo Blend {leftFlagged.length || ""}
             </Button>
           </span>
-        </div>
+        </div>}
         {doneAll.length === 0 ? (
           <div style={{ padding: "48px 18px", textAlign: "center", color: "var(--text-secondary)" }}>
             <Icon name="note" size={30} color="var(--border-strong)" style={{ margin: "0 auto 10px" }} />
             <div>No converted tracks yet.</div>
-            <div style={{ fontSize: "var(--text-sm)" }}>Connect the local helper and convert a queue before this library contains audio outputs.</div>
+            {sampleActions ? (
+              <Button size="sm" variant="primary" onClick={sampleActions.back} style={{ marginTop: 12 }}>Go to sample queue</Button>
+            ) : <div style={{ fontSize: "var(--text-sm)" }}>Connect the local helper and convert a queue before this library contains audio outputs.</div>}
           </div>
         ) : done.length === 0 ? (
           <div style={{ padding: "32px 18px", textAlign: "center", color: "var(--text-secondary)" }}>
@@ -232,7 +244,7 @@ export function LibraryView({ tracks, pattern, avoidOverwrite = true, locked = f
               <CoverTile
                 key={t.id}
                 track={t}
-                playable={helperConnected && Boolean(t.audioUrl)}
+                playable={playbackAvailable && Boolean(t.audioUrl)}
                 selected={selectedTrack?.id === t.id}
                 playing={selectedTrack?.id === t.id && isPlaying}
                 onSelect={handleSelect}
@@ -246,7 +258,7 @@ export function LibraryView({ tracks, pattern, avoidOverwrite = true, locked = f
 
       <div style={{ display: "flex", flexDirection: "column", gap: 16, position: "sticky", top: 4, alignSelf: "start" }}>
         <Card>
-          <div className="il-label" style={{ marginBottom: 10 }}>Preview player</div>
+          <div className="il-label" style={{ marginBottom: 10 }}>{selectedTrack?.projectExport ? "Project file" : "Preview player"}</div>
           {selectedTrack ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
@@ -281,15 +293,27 @@ export function LibraryView({ tracks, pattern, avoidOverwrite = true, locked = f
                   )}
                 </div>
               </div>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <Button size="sm" variant="secondary" disabled={locked} onClick={() => onAudioIssues?.(selectedTrack)}>Flag issue</Button>
-                {needsAudioRepair(selectedTrack) && <Button size="sm" variant="secondary" disabled={locked} onClick={() => onAudioRepair?.([selectedTrack])}>Repair</Button>}
-              </div>
-              {canPreviewSelected ? (
+              {!selectedTrack.projectExport && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {sampleActions ? <>
+                  <Button size="sm" onClick={() => sampleActions.edit(selectedTrack)}>Edit metadata</Button>
+                  <Button variant="primary" size="sm" onClick={() => sampleActions.download(selectedTrack)}>Download .m4a</Button>
+                </> : <>
+                  <Button size="sm" variant="secondary" disabled={locked} onClick={() => onAudioIssues?.(selectedTrack)}>Flag issue</Button>
+                  {needsAudioRepair(selectedTrack) && <Button size="sm" variant="secondary" disabled={locked} onClick={() => onAudioRepair?.([selectedTrack])}>Repair</Button>}
+                </>}
+              </div>}
+              {selectedTrack.projectExport ? (
+                <div style={{ display: "grid", justifyItems: "start", gap: 6, fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
+                  <Badge tone="success">In iPod Sync</Badge>
+                  <span>{selectedTrack.duration} · {selectedTrack.size}</span>
+                  <span>File details from the Mac project library. Blue Hour is the playable browser sample.</span>
+                </div>
+              ) : canPreviewSelected ? (
                 <audio
                   key={selectedTrack.id}
                   ref={audioRef}
                   controls
+                  aria-label="Track playback"
                   preload="metadata"
                   src={selectedTrack.audioUrl}
                   style={{ width: "100%" }}
@@ -298,7 +322,7 @@ export function LibraryView({ tracks, pattern, avoidOverwrite = true, locked = f
                   onEnded={() => setIsPlaying(false)}
                   onError={() => {
                     setIsPlaying(false);
-                    setPlaybackError("Preview unavailable right now. Reconnect the helper or reconvert the track if the file moved.");
+                    setPlaybackError(sampleActions ? "Sample playback is unavailable. You can still download the audio file." : "Preview unavailable right now. Reconnect the helper or reconvert the track if the file moved.");
                   }}
                 />
               ) : (
@@ -334,12 +358,12 @@ export function LibraryView({ tracks, pattern, avoidOverwrite = true, locked = f
             </div>
           ) : <div style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>No playlist exports yet.</div>}
         </Card>
-        <Card>
+        {!sampleActions && <Card>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <Button variant="secondary" fullWidth disabled={!done.length || locked} iconLeft={<Icon name="zip" size={14} emboss={false} />} onClick={onZip}>Export M3U playlist files</Button>
             <Button variant="ghost" fullWidth iconLeft={<Icon name="csv" size={14} />} onClick={onCSV} disabled={!done.length || locked}>Export CSV report</Button>
           </div>
-        </Card>
+        </Card>}
       </div>
     </div>
   );
